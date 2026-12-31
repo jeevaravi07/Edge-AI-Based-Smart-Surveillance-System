@@ -43,3 +43,34 @@ def train_model():
                 "Create dataset/data.yaml or set USE_COCO_SUBSET = True in train.py."
             )
         data_yaml = CUSTOM_DATA_YAML
+
+    base_weights = get_base_weights()
+    print(f"[TRAIN] Loading base weights: {base_weights} | Device: {device}")
+    model = YOLO(base_weights)
+
+    train_kwargs = {
+        "data": data_yaml,
+        "epochs": 100 if use_cuda else 20,
+        "imgsz": 640 if use_cuda else 320,
+        "batch": 16 if use_cuda else 8,
+        "patience": 20,
+        "workers": 4 if use_cuda else 0,  
+        "device": device,
+        "project": PROJECT_DIR,
+        "name": RUN_NAME,
+        "exist_ok": True,
+        "save": True,
+    }
+
+    if USE_COCO_SUBSET:
+        train_kwargs["classes"] = COCO_TARGET_CLASSES
+
+    results = model.train(**train_kwargs)
+
+    save_dir = Path(results.save_dir)
+    best_weights = save_dir / "weights" / "best.pt"
+    if not best_weights.exists():
+        best_weights = save_dir / "weights" / "last.pt"
+    if not best_weights.exists():
+        raise FileNotFoundError(f"No trained weights found in {save_dir / 'weights'}")
+
