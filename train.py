@@ -73,4 +73,22 @@ def train_model():
         best_weights = save_dir / "weights" / "last.pt"
     if not best_weights.exists():
         raise FileNotFoundError(f"No trained weights found in {save_dir / 'weights'}")
+    best_model = YOLO(str(best_weights))
+    val_kwargs = {
+        "data": data_yaml,
+        "imgsz": train_kwargs["imgsz"],
+        "device": device,
+    }
+    if USE_COCO_SUBSET:
+        val_kwargs["classes"] = COCO_TARGET_CLASSES
 
+    metrics = best_model.val(**val_kwargs)
+    print(f"[VAL] mAP50: {metrics.box.map50:.4f} | mAP50-95: {metrics.box.map:.4f}")
+    print(f"[MODEL] Trained classes: {best_model.names}")
+
+    shutil.copy2(best_weights, OUTPUT_MODEL_PATH)
+    print(f"[DONE] Saved best trained model to: {OUTPUT_MODEL_PATH.resolve()}")
+
+
+if __name__ == "__main__":
+    train_model()
